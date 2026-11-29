@@ -234,7 +234,7 @@ Scrivere un programma che legge un numero intero positivo compreso tra 1 e 3000 
 Scrivere un programma che chiede all'utente un numero intero positivo e lo stampa al contrario. Ad esempio 27458 diventa 85472.
 ##### Varianti
 Aggiungere il supporto ai numeri negativi.
-### Problemi complessi (per verifiche)
+### Problemi complessi (per preparazione alle verifiche)
 #### Minigioco a vita
 L'utente inserisce i punti vita del personaggio (che devono essere strettamente maggiori di zero). A quel punto comincia un prototipo di gioco che dura 5 turni. Ad ogni turno l'utente vede la vita attuale del personaggio e quella massima inserita all'inizio (ad esempio se la vita attuale e' 20 e quella iniziale 50: 20/50) L'utente ogni turno puo' scegliere una mossa: Far combattere il personaggio e perdere 10 punti vita o far riposare il personaggio e guadagnare 20 punti vita. Se la vita del personaggio scende a 0 o sotto, stampa un messaggio "Sei morto" e termina il gioco. Se la vita del personaggio arriva o sale oltre i punti vita iniziali, stampa il messaggio "Completamente ripristinato" e imposta la sua vita attuale uguale a quella massima. Quando finiscono i turni e non sei morto, stampa il messaggio "Sei sopravvissuto".
 #### Azienda spedizioni

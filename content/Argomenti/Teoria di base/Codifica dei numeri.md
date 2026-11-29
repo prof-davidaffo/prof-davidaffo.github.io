@@ -1350,6 +1350,7 @@ Questi numeri permettono la **continuità vicino allo zero**, evitando un salto 
 | 0 (all 0)         | ≠ 0       | Numero **denormalizzato** |
 ####  Schema riassuntivo
 ![[11b937c96f0d648709c79dfa078d26e3_MD5.jpeg]]
+**Nota bene:** L'esponente nei numeri non normalizzati è sempre -126.
 #### Esercizi
 > [!exercise] Esercizi
 > Codifica in IEEE 754 (32 bit):
