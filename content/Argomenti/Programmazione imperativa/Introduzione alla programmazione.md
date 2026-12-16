@@ -1971,7 +1971,7 @@ Gli array sono spesso utilizzati con i cicli per elaborare tutti gli elementi in
 using namespace std;
 
 int main() {
-    enum { d = 5 };
+    int d = 5 ;
     int numeri[d] = {10, 20, 30, 40, 50};
     int somma = 0;
 

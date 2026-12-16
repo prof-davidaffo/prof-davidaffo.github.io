@@ -4526,9 +4526,12 @@ Il primo argomento è un `int` e viene interpretato come indice. `Integer.valueO
 
 ### Elementi unici con `Set`
 
-In una piattaforma ogni nome utente deve essere unico. Una `List<String>` permetterebbe duplicati; il contratto adatto è `Set<String>`:
+In una piattaforma ogni nome utente deve essere unico. Una `List<String>` permetterebbe duplicati; il contratto adatto è `Set<String>`. Come `List`, anche `Set` è un'interfaccia: per creare l'insieme serve una classe concreta che la implementi. Una possibilità è `HashSet`:
 
 ```java
+import java.util.HashSet;
+import java.util.Set;
+
 Set<String> usernames = new HashSet<>();
 
 boolean firstAddition = usernames.add("ada");
@@ -4548,9 +4551,45 @@ int numberOfUsers = usernames.size();
 
 Non esistono invece `get(0)` o `set(0, ...)`: gli elementi di un insieme non hanno una posizione. Il set può essere attraversato, ma il significato dell'attraversamento dipende dall'implementazione.
 
-`HashSet` decide se un elemento è già presente usando `hashCode()` ed `equals()`. Con oggetti definiti dal programma, i due metodi devono descrivere la stessa regola di uguaglianza. In caso contrario il set potrebbe ammettere duplicati oppure non ritrovare un elemento già inserito.
+Per capire come `HashSet` controlla se un elemento è già presente, immaginiamo una tabella con un certo numero di caselle. Ogni casella rappresenta un **bucket**, cioè un gruppo di elementi che il set può esaminare insieme. È l'implementazione a predisporre la tabella e a gestire i bucket: non dobbiamo crearli noi né scegliere il loro numero quando usiamo normalmente un `HashSet`.
+
+Per scegliere un bucket, il set calcola l'`hashCode()` dell'elemento e ricava da quel numero un indice valido nella tabella. Consideriamo un modello semplificato con quattro bucket, numerati da 0 a 3, e supponiamo di usare il resto della divisione dell'hash per 4:
+
+| Elemento | Hash ipotetico | Calcolo | Bucket |
+|---|---:|---|---:|
+| `"ada"` | 10 | `10 % 4` | 2 |
+| `"grace"` | 13 | `13 % 4` | 1 |
+| `"alan"` | 18 | `18 % 4` | 2 |
+
+Gli hash della tabella sono inventati: non sono quelli effettivi delle stringhe Java. Anche il calcolo con `% 4` serve soltanto a illustrare l'idea; l'implementazione Java usa un proprio calcolo per ricavare l'indice. Nel modello, dopo l'inserimento, il bucket 1 contiene `"grace"` e il bucket 2 contiene `"ada"` e `"alan"`.
+
+Se cerchiamo `"ada"`, applichiamo lo stesso procedimento: dal suo hash otteniamo il bucket 2. Il set confronta gli elementi candidati di quel bucket con `equals()` e trova `"ada"`. Perciò `contains()` restituisce `true` e un tentativo di aggiungerla di nuovo restituisce `false`.
+
+`"ada"` e `"alan"` finiscono nello stesso bucket: è una **collisione**. Il set usa comunque `equals()` per distinguerle e può conservarle entrambe. Anche hash diversi possono portare allo stesso bucket, come nell'esempio. Se molti elementi finiscono nello stesso gruppo, servono più confronti; se gli hash sono ben distribuiti, normalmente si evita di confrontare ogni elemento dell'insieme.
+
+Quando gli elementi aumentano, l'implementazione può ingrandire la tabella e ridistribuirli nei bucket in base alla nuova dimensione. Per questo non bisogna fare affidamento sul numero di bucket, sulla posizione interna di un elemento o sull'ordine in cui `HashSet` viene attraversato.
+
+Come visto nel capitolo sull'uguaglianza, due oggetti uguali secondo `equals()` devono avere lo stesso hash code. Con oggetti definiti dal programma, i due metodi devono quindi essere coerenti; altrimenti il set potrebbe ammettere duplicati o non ritrovare un elemento già inserito. Inoltre, i dati usati da questi metodi non devono cambiare mentre l'oggetto è nel set. `String` fornisce già metodi coerenti ed è immutabile.
 
 `HashSet` non garantisce l'ordine di attraversamento. `LinkedHashSet` conserva l'ordine di inserimento. `TreeSet` ordina invece gli elementi mediante una regola di confronto e verrà ripreso dopo `Comparable` e `Comparator`.
+
+Per esempio, se serve mostrare i nomi nell'ordine di registrazione, si può cambiare l'implementazione mantenendo il contratto `Set`:
+
+```java
+import java.util.LinkedHashSet;
+import java.util.Set;
+
+Set<String> registered = new LinkedHashSet<>();
+registered.add("grace");
+registered.add("ada");
+registered.add("grace"); // duplicato: non cambia l'insieme
+
+for (String username : registered) {
+    System.out.println(username);
+}
+```
+
+La stampa è `grace` e poi `ada`, su righe separate. Con `HashSet` gli stessi elementi sarebbero unici, ma non sarebbe garantito quest'ordine. Se un elemento viene rimosso e inserito di nuovo in un `LinkedHashSet`, compare in fondo.
 
 ### Associazioni con `Map`
 
@@ -4575,17 +4614,18 @@ Una `Map` rappresenta invece direttamente l'associazione:
 ISBN -> libro
 ```
 
-Il tipo possiede due argomenti: il primo è il tipo delle chiavi, il secondo quello dei valori.
+`Map` è un'interfaccia e possiede due argomenti di tipo: il primo è il tipo delle chiavi, il secondo quello dei valori. `HashMap` è una classe concreta che la implementa:
 
 ```java
+import java.util.HashMap;
+import java.util.Map;
+
 Map<String, Book> booksByIsbn = new HashMap<>();
 ```
 
 In questa mappa ogni chiave `String` è un ISBN e ogni valore è un `Book`. Le chiavi sono uniche: una chiave può essere associata a un solo valore. Valori uguali possono invece comparire sotto chiavi diverse.
 
-`HashMap` non confronta normalmente la chiave cercata con tutte le chiavi presenti. Calcola prima l'hash code della chiave e lo usa per individuare un **bucket**, cioè un gruppo interno di possibili corrispondenze. Confronta poi la chiave mediante `equals()` soltanto con le chiavi finite nello stesso bucket.
-
-Chiavi diverse possono produrre lo stesso hash code o essere collocate nello stesso bucket: in questo caso sono necessari più confronti. Se gli hash code distribuiscono bene le chiavi, il costo medio di `get()` non cresce con il numero totale di elementi; non significa però che ogni ricerca richieda sempre una sola operazione. Questa prestazione appartiene all'implementazione `HashMap`, non al contratto generale dell'interfaccia `Map`.
+`HashMap` usa lo stesso principio dei bucket visto per `HashSet`, applicandolo alle **chiavi**: usa l'hash della chiave cercata per individuare i candidati e `equals()` per riconoscere quella corrispondente. Se gli hash distribuiscono bene le chiavi, il costo medio di `get()` non cresce con il numero totale di coppie; non significa però che ogni ricerca richieda sempre una sola operazione. Questa prestazione appartiene all'implementazione `HashMap`, non al contratto generale dell'interfaccia `Map`.
 
 Per inserire e leggere un'associazione si usano `put()` e `get()`:
 
@@ -4650,15 +4690,20 @@ Se servono soltanto le chiavi si usa `keySet()`; se servono soltanto i valori si
 
 `HashMap` non garantisce l'ordine di attraversamento. `LinkedHashMap` conserva l'ordine di inserimento, mentre `TreeMap` ordina le chiavi secondo una regola di confronto.
 
+Per esempio, una `LinkedHashMap` in cui si inseriscono prima la chiave `"B"` e poi `"A"` le attraversa in quell'ordine, non in ordine alfabetico. Sostituire il valore associato a `"B"` non ne cambia la posizione; rimuovere `"B"` e inserirla di nuovo la porta in fondo. Una `HashMap` con le stesse coppie non garantisce quell'ordine.
+
 Le chiavi di una mappa hash devono avere `equals()` e `hashCode()` coerenti. È preferibile che siano anche immutabili. Se i dati usati per calcolare l'hash code cambiassero dopo l'inserimento, la mappa potrebbe non ritrovare più la chiave. `String` non presenta questo problema.
 
 ### Code e pile con `Deque`
 
 Una lista descrive una sequenza consultabile in qualunque posizione. Una coda impone invece una politica di elaborazione. Nella politica **FIFO** (*first in, first out*), il primo elemento inserito è il primo a essere rimosso.
 
-Per elaborare richieste di assistenza nell'ordine di arrivo si può usare una `Deque`, cioè una coda a doppia estremità:
+Per elaborare richieste di assistenza nell'ordine di arrivo si può usare una `Deque`, cioè un'interfaccia per una coda a doppia estremità. `ArrayDeque` è una classe concreta che la implementa usando una struttura basata su array ridimensionabile. Ecco come creare una coda e usare le due estremità:
 
 ```java
+import java.util.ArrayDeque;
+import java.util.Deque;
+
 Deque<String> requests = new ArrayDeque<>();
 
 requests.addLast("Ripristino password");
@@ -4845,7 +4890,11 @@ public class Main {
 
 ### Considerare il costo delle operazioni
 
-La **notazione O** descrive come cresce il lavoro al crescere del numero `n` di elementi, trascurando costanti e dettagli che non cambiano l'andamento generale. `O(1)` indica un costo che non cresce con `n`; `O(n)` un costo che può crescere in proporzione al numero di elementi. Per le implementazioni usate nel capitolo:
+La **notazione O** descrive come cresce il lavoro al crescere del numero `n` di elementi, trascurando costanti e dettagli che non cambiano l'andamento generale. `O(1)` indica un costo che non cresce con `n`; `O(n)` un costo che può crescere in proporzione al numero di elementi.
+
+Per esempio, cercare un ISBN in una lista non ordinata può richiedere di controllare tutti i libri: con il doppio dei libri, nel caso peggiore possono servire circa il doppio dei confronti. In una `HashMap`, con hash ben distribuiti, la ricerca per chiave richiede invece un numero medio di operazioni che non cresce con il numero di coppie. Questo non significa che abbia sempre lo stesso costo o che sia necessariamente più veloce per ogni insieme di dati.
+
+Per le implementazioni usate nel capitolo:
 
 | Implementazione | Operazione caratteristica | Costo atteso |
 |---|---|---:|
@@ -4857,7 +4906,7 @@ La **notazione O** descrive come cresce il lavoro al crescere del numero `n` di 
 | `HashMap` | `put`, `get`, `remove` per chiave | O(1) medio |
 | `ArrayDeque` | aggiunta o rimozione alle estremità | O(1) ammortizzato |
 
-“Ammortizzato” indica che alcune singole operazioni possono costare di più, per esempio quando l'array interno deve essere ingrandito, ma il costo medio di una sequenza di operazioni rimane costante. Per `HashSet` e `HashMap`, O(1) è un costo medio e dipende da una distribuzione adeguata degli hash code.
+“Ammortizzato” indica che alcune singole operazioni possono costare di più, ma il costo distribuito su una sequenza di operazioni rimane costante. Per esempio, aggiungere in fondo a un'`ArrayList` normalmente occupa uno spazio già disponibile; quando l'array è pieno, la lista deve crearne uno più grande e copiare gli elementi. Quell'aggiunta costa di più, ma gli ingrandimenti non avvengono a ogni inserimento: su molte aggiunte il costo per operazione è O(1) ammortizzato. Per `HashSet` e `HashMap`, O(1) è invece un costo medio e dipende da una distribuzione adeguata degli hash code.
 
 ### Errori frequenti
 
